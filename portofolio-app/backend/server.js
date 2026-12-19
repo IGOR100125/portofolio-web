@@ -8,15 +8,29 @@ app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
-const db = mysql.createPool({
-    host: 'localhost',
-    user: 'root',
-    password: '',
-    database: 'db_tugas',
-    waitForConnections: true,
-    connectionLimit: 10,
-    queueLimit: 0
-});
+const useSsl = process.env.DB_SSL === 'true' || process.env.MYSQL_SSL === 'true';
+
+const poolConfig = process.env.MYSQL_URL || process.env.DATABASE_URL
+    ? process.env.MYSQL_URL || process.env.DATABASE_URL
+    : {
+          host: process.env.MYSQLHOST || process.env.DB_HOST || 'localhost',
+          port: Number(process.env.MYSQLPORT || process.env.DB_PORT || 3306),
+          user: process.env.MYSQLUSER || process.env.DB_USER || 'root',
+          password: process.env.MYSQLPASSWORD || process.env.DB_PASSWORD ?? '',
+          database: process.env.MYSQLDATABASE || process.env.DB_NAME || 'db_tugas',
+          waitForConnections: true,
+          connectionLimit: 10,
+          queueLimit: 0,
+          ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
+      };
+
+const db = typeof poolConfig === 'string'
+    ? mysql.createPool(
+          useSsl && !poolConfig.includes('ssl=')
+              ? `${poolConfig}${poolConfig.includes('?') ? '&' : '?'}ssl={"rejectUnauthorized":false}`
+              : poolConfig
+      )
+    : mysql.createPool(poolConfig);
 
 // GET: Ambil semua tugas
 app.get('/api/tasks', (req, res) => {
@@ -32,19 +46,19 @@ app.get('/api/tasks', (req, res) => {
 // POST: Tambah tugas baru
 app.post('/api/tasks', (req, res) => {
     const { title, description, task_date, due_date, status, file_name, file_data } = req.body;
-    
+
     const cleanTaskDate = task_date ? String(task_date).split('T')[0] : null;
     const cleanDueDate = due_date ? String(due_date).split('T')[0] : null;
 
-    const query = `INSERT INTO tasks (title, description, task_date, due_date, status, file_name, file_data) 
+    const query = `INSERT INTO tasks (title, description, task_date, due_date, status, file_name, file_data)
                    VALUES (?, ?, ?, ?, ?, ?, ?)`;
-    
+
     db.query(
-        query, 
-        [title, description || '', cleanTaskDate, cleanDueDate, status || 'Belum Selesai', file_name || null, file_data || null], 
+        query,
+        [title, description || '', cleanTaskDate, cleanDueDate, status || 'Belum Selesai', file_name || null, file_data || null],
         (err, result) => {
             if (err) {
-                console.error("Error POST:", err.message);
+                console.error('Error POST:', err.message);
                 return res.status(500).json({ error: err.message });
             }
             res.json({ id: result.insertId, ...req.body });
@@ -61,10 +75,10 @@ app.put('/api/tasks/:id', (req, res) => {
     const cleanDueDate = due_date ? String(due_date).split('T')[0] : null;
 
     const query = `UPDATE tasks SET title=?, description=?, task_date=?, due_date=?, status=?, file_name=?, file_data=? WHERE id=?`;
-    
+
     db.query(
-        query, 
-        [title, description || '', cleanTaskDate, cleanDueDate, status || 'Belum Selesai', file_name || null, file_data || null, taskId], 
+        query,
+        [title, description || '', cleanTaskDate, cleanDueDate, status || 'Belum Selesai', file_name || null, file_data || null, taskId],
         (err, result) => {
             if (err) {
                 console.error(`Error PUT ID ${taskId}:`, err.message);
@@ -100,5 +114,5 @@ app.delete('/api/tasks/:id', (req, res) => {
     });
 });
 
-const PORT = 3000;
-app.listen(PORT, () => console.log(`Server db_tugas aktif di http://localhost:${PORT}`));
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`Server db_tugas aktif di port ${PORT}`));
