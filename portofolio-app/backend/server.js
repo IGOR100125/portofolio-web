@@ -10,27 +10,48 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 const useSsl = process.env.DB_SSL === 'true' || process.env.MYSQL_SSL === 'true';
 
-const poolConfig = process.env.MYSQL_URL || process.env.DATABASE_URL
-    ? process.env.MYSQL_URL || process.env.DATABASE_URL
-    : {
-          host: process.env.MYSQLHOST || process.env.DB_HOST || 'localhost',
-          port: Number(process.env.MYSQLPORT || process.env.DB_PORT || 3306),
-          user: process.env.MYSQLUSER || process.env.DB_USER || 'root',
-          password: process.env.MYSQLPASSWORD || process.env.DB_PASSWORD ?? '',
-          database: process.env.MYSQLDATABASE || process.env.DB_NAME || 'db_tugas',
-          waitForConnections: true,
-          connectionLimit: 10,
-          queueLimit: 0,
-          ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
-      };
+function buildPoolConfig() {
+    const rawUrl = process.env.MYSQL_URL || process.env.DATABASE_URL;
 
-const db = typeof poolConfig === 'string'
-    ? mysql.createPool(
-          useSsl && !poolConfig.includes('ssl=')
-              ? `${poolConfig}${poolConfig.includes('?') ? '&' : '?'}ssl={"rejectUnauthorized":false}`
-              : poolConfig
-      )
-    : mysql.createPool(poolConfig);
+    if (rawUrl) {
+        const parsed = new URL(rawUrl);
+        return {
+            host: parsed.hostname,
+            port: Number(parsed.port || 3306),
+            user: decodeURIComponent(parsed.username),
+            password: decodeURIComponent(parsed.password),
+            database: parsed.pathname.replace(/^\//, '') || 'railway',
+            waitForConnections: true,
+            connectionLimit: 10,
+            queueLimit: 0,
+            ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
+        };
+    }
+
+    return {
+        host: process.env.MYSQLHOST || process.env.DB_HOST || 'localhost',
+        port: Number(process.env.MYSQLPORT || process.env.DB_PORT || 3306),
+        user: process.env.MYSQLUSER || process.env.DB_USER || 'root',
+        password: process.env.MYSQLPASSWORD || process.env.DB_PASSWORD || '',
+        database: process.env.MYSQLDATABASE || process.env.DB_NAME || 'railway',
+        waitForConnections: true,
+        connectionLimit: 10,
+        queueLimit: 0,
+        ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
+    };
+}
+
+const db = mysql.createPool(buildPoolConfig());
+
+// Cek koneksi awal agar error DB langsung terlihat di log Railway
+db.getConnection((err, connection) => {
+    if (err) {
+        console.error('Gagal terhubung ke MySQL:', err.message);
+        return;
+    }
+    console.log('Pool MySQL terhubung');
+    connection.release();
+});
 
 // GET: Ambil semua tugas
 app.get('/api/tasks', (req, res) => {
