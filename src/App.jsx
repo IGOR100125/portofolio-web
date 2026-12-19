@@ -8,7 +8,6 @@ import Expertise from './components/ExpertiseSection';
 import ProjectsSection from './components/ProjectsSection';
 import AllProjects from './components/AllProjects';
 import AboutDetail from './components/AboutDetail';
-import TaskWorkspace from './components/TaskWorkspace';
 import Footer from './components/Footer';
 import './index.css';
 
@@ -64,7 +63,6 @@ const App = () => {
             <IntroSection handleNavigation={handleNavigation} />
             <Expertise handleNavigation={handleNavigation} />
             <ProjectsSection handleNavigation={handleNavigation} />
-            <TaskWorkspace handleNavigation={handleNavigation} />
           </>
         )}
 
