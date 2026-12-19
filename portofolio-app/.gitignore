@@ -7,9 +7,19 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
+# Dependencies (root & subfolder)
+node_modules/
+**/node_modules/
+
+# Build output & Vercel
 dist
 dist-ssr
+.vercel
+
+# Environment variables & local overrides
+.env
+.env.*
+!.env.example
 *.local
 
 # Editor directories and files
