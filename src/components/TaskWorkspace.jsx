@@ -16,7 +16,7 @@ const TaskWorkspace = ({ handleNavigation }) => {
   // 2. Buat reference untuk input file HTML
   const fileInputRef = useRef(null);
 
-  const API_URL = 'http://localhost:3000/api/tasks';
+  const API_URL = '/api/tasks';
 
   const loadTasksFromDB = async () => {
     setLoading(true);
