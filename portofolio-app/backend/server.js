@@ -29,7 +29,7 @@ function buildPoolConfig() {
     }
 
     return {
-        host: process.env.MYSQLHOST || process.env.DB_HOST || 'localhost',
+        host: process.env.MYSQLHOST || process.env.DB_HOST || 'mysql.railway.internal',
         port: Number(process.env.MYSQLPORT || process.env.DB_PORT || 3306),
         user: process.env.MYSQLUSER || process.env.DB_USER || 'root',
         password: process.env.MYSQLPASSWORD || process.env.DB_PASSWORD || '',
